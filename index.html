@@ -1,0 +1,2048 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ANIMAL CLASH: Strateji Kart Oyunu</title>
+    <style>
+        :root {
+            --bg-dark: #050814;
+            --bg-card: #0d1527;
+            --bg-panel: rgba(13, 21, 39, 0.75);
+            --color-land: #D4AF37;   /* Kara - Altın */
+            --color-sky: #1E90FF;    /* Gökyüzü - Mavi */
+            --color-water: #00FFFF;  /* Su - Turkuaz */
+            --color-exotic: #8A2BE2; /* Egzotik - Mor */
+            --color-joker: #FF4500;  /* Joker - Turuncu/Kırmızı */
+            --text-light: #f1f5f9;
+            --text-muted: #64748b;
+            --font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            
+            /* Responsive Kart Ölçü Değişkenleri (akışkan: telefon -> masaüstü) */
+            --card-w: clamp(78px, 19vw, 150px);
+            --card-h: clamp(120px, 28.5vw, 225px);
+        }
+
+        html {
+            -webkit-text-size-adjust: 100%;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            font-family: var(--font-family);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        #app {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(180deg, #0d1527 0%, #050814 100%);
+            padding: 15px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #1e293b;
+            box-shadow: 0 4px 25px rgba(0,0,0,0.6);
+        }
+
+        .logo-container {
+            flex-shrink: 0;
+        }
+
+        .logo-container h1 {
+            font-size: clamp(18px, 4.5vw, 26px);
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(45deg, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .player-profile-bar {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            background: rgba(255,255,255,0.03);
+            padding: 8px 18px;
+            border-radius: 30px;
+            border: 1px solid rgba(255,255,255,0.08);
+            backdrop-filter: blur(5px);
+            max-width: 100%;
+            overflow: hidden;
+        }
+
+        .profile-stat {
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .profile-stat span {
+            color: var(--color-land);
+        }
+
+        nav {
+            display: flex;
+            justify-content: center;
+            background: #090d1a;
+            gap: 5px;
+            padding: 5px;
+            border-bottom: 1px solid #131c2e;
+            overflow-x: auto;
+            white-space: nowrap;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+        }
+
+        nav::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        nav::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+
+        nav button {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 10px 16px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.25s ease;
+            border-radius: 6px;
+            flex-shrink: 0;
+            min-height: 40px;
+        }
+
+        nav button:hover, nav button.active {
+            color: #fff;
+            background: rgba(255,255,255,0.05);
+            box-shadow: inset 0 -3px 0 var(--color-sky);
+        }
+
+        /* Ekran Yönetimi */
+        .screen {
+            display: none;
+            flex: 1;
+            padding: 20px;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        /* Dashboard & Panel Düzenleri */
+        .modes-panel, .side-panel, .info-panel {
+            background: var(--bg-panel);
+            border-radius: 14px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+            backdrop-filter: blur(15px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        .panel-title {
+            font-size: clamp(14px, 3vw, 16px);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--color-land);
+            padding-left: 10px;
+            color: #fff;
+        }
+
+        .mode-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .mode-row.single {
+            grid-template-columns: minmax(0, min(480px, 100%));
+            justify-content: center;
+        }
+
+        @media (max-width: 720px) {
+            .mode-row { grid-template-columns: 1fr; }
+        }
+
+        .mode-card {
+            background: linear-gradient(135deg, #131c30 0%, #090d1a 100%);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 15px;
+            min-width: 0;
+        }
+
+        .mode-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--color-sky);
+            box-shadow: 0 5px 15px rgba(30,144,255,0.15);
+        }
+
+        .mode-info h3 {
+            font-size: clamp(14px, 3.4vw, 16px);
+            margin-bottom: 6px;
+            color: #fff;
+        }
+
+        .mode-info p {
+            font-size: 12px;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+
+        .play-btn {
+            background: linear-gradient(90deg, #e11d48, #be123c);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 20px;
+            text-transform: uppercase;
+            cursor: pointer;
+            align-self: flex-start;
+            transition: opacity 0.2s;
+            min-height: 40px;
+            touch-action: manipulation;
+        }
+
+        .play-btn:hover { opacity: 0.9; }
+
+        @media (max-width: 480px) {
+            .play-btn { align-self: stretch; }
+        }
+
+        /* EA FC FUT Kart Premium Tasarımı */
+        .fut-card-container {
+            perspective: 1000px;
+            width: var(--card-w);
+            height: var(--card-h);
+            display: inline-block;
+            margin: 6px;
+            vertical-align: top;
+            touch-action: none;
+        }
+
+        .fut-card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.2s ease;
+            transform-style: preserve-3d;
+        }
+
+        .fut-card-container:hover .fut-card:not(.is-flipped):not(.is-dragging) {
+            transform: translateY(-6px) scale(1.02);
+        }
+
+        .fut-card.is-flipped {
+            transform: scale(1.12) rotateY(180deg);
+            z-index: 50;
+        }
+
+        .fut-card.is-dragging {
+            transition: none;
+            cursor: grabbing;
+            filter: drop-shadow(0 10px 18px rgba(0,0,0,0.6));
+        }
+
+        .fut-card-front, .fut-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        .fut-card-front {
+            background: linear-gradient(180deg, #111a2e 0%, #070b14 100%);
+            border: 3px solid #2d3748;
+            clip-path: polygon(0% 0%, 100% 0%, 100% 88%, 50% 100%, 0% 88%);
+        }
+
+        .fut-card-back {
+            background: linear-gradient(180deg, #0c1424 0%, #050a14 100%);
+            border: 3px solid #2d3748;
+            border-radius: 10px;
+            transform: rotateY(180deg);
+            padding: clamp(6px, 1.8vw, 10px);
+            justify-content: flex-start;
+            gap: 4px;
+        }
+
+        /* Kategori Renk Eşleşmeleri */
+        .fut-card.kara .fut-card-front, .fut-card.kara .fut-card-back { border-color: var(--color-land); box-shadow: 0 0 12px rgba(212,175,55,0.25); }
+        .fut-card.gokyuzu .fut-card-front, .fut-card.gokyuzu .fut-card-back { border-color: var(--color-sky); box-shadow: 0 0 12px rgba(30,144,255,0.25); }
+        .fut-card.su .fut-card-front, .fut-card.su .fut-card-back { border-color: var(--color-water); box-shadow: 0 0 12px rgba(0,255,255,0.25); }
+        .fut-card.egzotik .fut-card-front, .fut-card.egzotik .fut-card-back { border-color: var(--color-exotic); box-shadow: 0 0 12px rgba(138,43,226,0.25); }
+        .fut-card.joker .fut-card-front, .fut-card.joker .fut-card-back { border-color: var(--color-joker); box-shadow: 0 0 15px rgba(255,69,0,0.35); }
+
+        .card-back-category {
+            font-size: clamp(8px, 2.4vw, 11px);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-align: center;
+            color: #fff;
+            padding: 3px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            margin-bottom: 2px;
+            flex-shrink: 0;
+        }
+
+        .card-back-section {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            overflow: hidden;
+        }
+
+        .card-back-section-title {
+            font-size: clamp(6.5px, 1.8vw, 8.5px);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            flex-shrink: 0;
+        }
+
+        .card-back-section-title.strong { color: #34d399; }
+        .card-back-section-title.weak { color: #f87171; }
+
+        .card-back-list {
+            font-size: clamp(6px, 1.7vw, 8px);
+            line-height: 1.35;
+            color: #cbd5e1;
+            overflow-y: auto;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .card-back-list.empty {
+            color: #64748b;
+            font-style: italic;
+        }
+
+        .card-back-joker-note {
+            font-size: clamp(7px, 2vw, 9.5px);
+            color: #fb923c;
+            font-weight: 700;
+            text-align: center;
+            margin: auto 0;
+            line-height: 1.4;
+        }
+
+        .card-flip-hint {
+            position: absolute;
+            bottom: 4px;
+            right: 6px;
+            font-size: 9px;
+            color: rgba(255,255,255,0.25);
+            z-index: 3;
+        }
+
+        .card-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            font-size: 9px;
+            font-weight: 800;
+            padding: 2px 5px;
+            background: rgba(0,0,0,0.7);
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            z-index: 2;
+        }
+
+        .card-image-area {
+            height: 48%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            background: linear-gradient(180deg, rgba(255,255,255,0.01) 0%, rgba(0,0,0,0.5) 100%);
+            margin-top: 15px;
+        }
+
+        .card-avatar-placeholder {
+            font-size: 42px;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4));
+        }
+
+        .card-details {
+            padding: 8px;
+            text-align: center;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: rgba(0,0,0,0.4);
+        }
+
+        .card-name {
+            font-weight: 800;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: #fff;
+        }
+
+        .card-type {
+            font-size: 9px;
+            color: #64748b;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-top: 1px;
+        }
+
+        .card-counters-box {
+            background: rgba(0,0,0,0.5);
+            border-radius: 5px;
+            padding: 4px;
+            font-size: 8.5px;
+            color: #a7f3d0;
+            margin-top: auto;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Sürükle-Bırak Sistemi */
+        .drop-zone-active {
+            border-color: var(--color-sky) !important;
+            background: rgba(30,144,255,0.08) !important;
+            box-shadow: inset 0 0 20px rgba(30,144,255,0.15);
+        }
+
+        .drop-zone-hover {
+            border-color: #34d399 !important;
+            background: rgba(52,211,153,0.12) !important;
+            transform: scale(1.04);
+        }
+
+        .fut-card-container.in-hand {
+            cursor: grab;
+        }
+
+        /* Savaş Arenası Yapısı */
+        .arena-container {
+            display: grid;
+            grid-template-rows: auto auto 1fr auto;
+            min-height: 80vh;
+            gap: 15px;
+        }
+
+        /* Maç Skor Çubuğu (Best of 3) */
+        .match-score-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-panel);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 12px;
+            padding: 12px clamp(12px, 4vw, 24px);
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .match-score-side {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .match-score-label {
+            font-size: clamp(10px, 2.8vw, 13px);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #cbd5e1;
+            white-space: nowrap;
+            max-width: 38vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .match-score-pips {
+            display: flex;
+            gap: 6px;
+        }
+
+        .pip {
+            width: clamp(14px, 3.6vw, 20px);
+            height: clamp(14px, 3.6vw, 20px);
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.02);
+            transition: all 0.3s ease;
+        }
+
+        .pip.filled {
+            background: var(--color-land);
+            border-color: var(--color-land);
+            box-shadow: 0 0 10px rgba(212,175,55,0.6);
+        }
+
+        .match-score-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            flex: 1;
+            min-width: 110px;
+        }
+
+        #round-counter-label {
+            font-size: clamp(13px, 3.4vw, 16px);
+            font-weight: 900;
+            text-transform: uppercase;
+            color: #fff;
+        }
+
+        .match-format-tag {
+            font-size: clamp(7.5px, 2vw, 9px);
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 700;
+        }
+
+        .battle-track {
+            background: rgba(9, 13, 26, 0.9);
+            border: 2px solid #1e293b;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            padding: clamp(8px, 2.5vw, 15px);
+        }
+
+        .zone-caption {
+            font-size: 12px;
+            margin-bottom: 5px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .hand-caption {
+            font-size: clamp(10px, 2.6vw, 12px);
+            margin-top: 10px;
+            font-weight: bold;
+            color: var(--color-sky);
+            letter-spacing: 0.5px;
+            text-align: center;
+            padding: 0 6px;
+        }
+
+        .battle-lineup-zone {
+            display: flex;
+            justify-content: center;
+            gap: clamp(4px, 1.5vw, 10px);
+            min-height: calc(var(--card-h) + 20px);
+            width: 100%;
+            align-items: center;
+            padding: 10px;
+            border-radius: 8px;
+            flex-wrap: wrap;
+        }
+
+        .battle-lineup-zone.single-slot {
+            min-height: calc(var(--card-h) + 10px);
+        }
+
+        /* Sürükle-Bırak Alanı */
+        .battle-drop-zone {
+            width: 100%;
+            min-height: calc(var(--card-h) + 30px);
+            border: 3px dashed rgba(255,255,255,0.12);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s ease;
+            margin: 10px 0;
+        }
+
+        .drop-zone-hint {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            color: rgba(255,255,255,0.25);
+            font-size: clamp(10px, 2.8vw, 13px);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-align: center;
+            padding: 10px;
+        }
+
+        .drop-zone-hint-icon {
+            font-size: clamp(18px, 5vw, 26px);
+            animation: bounceHint 1.4s infinite ease-in-out;
+        }
+
+        @keyframes bounceHint {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(6px); }
+        }
+
+        .versus-divider {
+            font-size: clamp(13px, 3.5vw, 18px);
+            font-weight: 900;
+            color: #94a3b8;
+            margin: 10px 0;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-align: center;
+        }
+
+        /* Savaş Animasyonları (Raunt Çarpışma Vurgusu) */
+        .clash-active-player {
+            animation: clashPulse 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .clash-active-opponent {
+            animation: clashPulse 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        @keyframes clashPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.04); box-shadow: 0 0 25px rgba(255,255,255,0.15); }
+            100% { transform: scale(1); }
+        }
+
+        /* Grid Altyapısı */
+        .collection-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(155px, 100%), 1fr));
+            gap: 15px;
+            padding: 15px 0;
+            justify-items: center;
+        }
+
+        @media (max-width: 420px) {
+            .collection-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+                gap: 10px;
+            }
+        }
+
+        .action-bar {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 420px) {
+            .action-bar { flex-direction: column; }
+            .action-bar .btn-premium { width: 100%; }
+        }
+
+        .btn-premium {
+            background: linear-gradient(135deg, var(--color-land) 0%, #b45309 100%);
+            color: #050814;
+            border: none;
+            padding: 10px 24px;
+            font-size: 13px;
+            font-weight: 800;
+            border-radius: 8px;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 4px 15px rgba(212,175,55,0.25);
+            transition: all 0.2s;
+            min-height: 42px;
+            touch-action: manipulation;
+        }
+
+        .btn-premium:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(212,175,55,0.4);
+        }
+
+        .btn-premium:disabled {
+            background: #334155;
+            color: #64748b;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Rehber & Eğitim Bölümü Stilleri */
+        .tutorial-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .tutorial-card {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 10px;
+            padding: 15px;
+        }
+        .tutorial-card h3 {
+            margin-bottom: 10px;
+            color: var(--color-sky);
+            font-size: 15px;
+            text-transform: uppercase;
+        }
+        .tutorial-card p, .tutorial-card li {
+            font-size: 13px;
+            color: #cbd5e1;
+            line-height: 1.5;
+            margin-bottom: 8px;
+        }
+        .tutorial-card ul {
+            padding-left: 20px;
+        }
+
+        .tutorial-card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        /* Görsel Üstünlük Örnekleri (Counter Matchup) */
+        .matchup-examples {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .matchup-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(8px, 2.5vw, 14px);
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 12px;
+            flex-wrap: wrap;
+        }
+
+        .matchup-mini-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            width: clamp(60px, 16vw, 84px);
+        }
+
+        .matchup-mini-icon {
+            width: clamp(46px, 13vw, 64px);
+            height: clamp(46px, 13vw, 64px);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(22px, 6vw, 30px);
+            background: linear-gradient(180deg, #111a2e 0%, #070b14 100%);
+            border: 2px solid #2d3748;
+        }
+
+        .matchup-mini-card.kara .matchup-mini-icon { border-color: var(--color-land); box-shadow: 0 0 10px rgba(212,175,55,0.25); }
+        .matchup-mini-card.gokyuzu .matchup-mini-icon { border-color: var(--color-sky); box-shadow: 0 0 10px rgba(30,144,255,0.25); }
+        .matchup-mini-card.su .matchup-mini-icon { border-color: var(--color-water); box-shadow: 0 0 10px rgba(0,255,255,0.25); }
+        .matchup-mini-card.egzotik .matchup-mini-icon { border-color: var(--color-exotic); box-shadow: 0 0 10px rgba(138,43,226,0.25); }
+        .matchup-mini-card.joker .matchup-mini-icon { border-color: var(--color-joker); box-shadow: 0 0 12px rgba(255,69,0,0.35); }
+
+        .matchup-mini-name {
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+            color: #fff;
+        }
+
+        .matchup-result-badge {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 5px 10px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 400px) {
+            .matchup-result-badge {
+                white-space: normal;
+                text-align: center;
+                order: 4;
+                width: 100%;
+            }
+        }
+
+        .matchup-result-badge.win {
+            background: rgba(16,185,129,0.15);
+            color: #34d399;
+            border: 1px solid rgba(16,185,129,0.4);
+        }
+
+        .matchup-result-badge.lose {
+            background: rgba(239,68,68,0.15);
+            color: #f87171;
+            border: 1px solid rgba(239,68,68,0.4);
+        }
+
+        .matchup-result-badge.draw {
+            background: rgba(148,163,184,0.15);
+            color: #cbd5e1;
+            border: 1px solid rgba(148,163,184,0.4);
+        }
+
+        .matchup-arrow {
+            font-size: 20px;
+            color: #475569;
+            font-weight: 900;
+        }
+
+        .full-counter-list {
+            margin-top: 18px;
+        }
+
+        .counter-explorer-select {
+            background: #090d1a url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="%2394a3b8"><path d="M5.5 7.5l4.5 4.5 4.5-4.5z"/></svg>') no-repeat right 10px center;
+            background-size: 16px;
+            border: 1px solid #1e293b;
+            color: white;
+            padding: 10px 32px 10px 12px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            width: 100%;
+            max-width: 280px;
+            min-height: 40px;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        @media (max-width: 480px) {
+            .counter-explorer-select { max-width: 100%; }
+        }
+
+        /* Zorluk Seçim Ekranı */
+        .difficulty-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 14px;
+            margin-top: 18px;
+        }
+
+        @media (max-width: 980px) {
+            .difficulty-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+        @media (max-width: 560px) {
+            .difficulty-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 360px) {
+            .difficulty-grid { grid-template-columns: 1fr; }
+        }
+
+        .difficulty-card {
+            background: linear-gradient(135deg, #131c30 0%, #090d1a 100%);
+            border: 2px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: clamp(12px, 3vw, 18px) clamp(8px, 2.5vw, 14px);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            touch-action: manipulation;
+        }
+
+        .difficulty-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+        }
+
+        .difficulty-icon {
+            font-size: clamp(24px, 6vw, 30px);
+        }
+
+        .difficulty-name {
+            font-size: 14px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #fff;
+        }
+
+        .difficulty-desc {
+            font-size: 11.5px;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+
+        .difficulty-bar {
+            display: flex;
+            gap: 3px;
+            margin-top: 4px;
+        }
+
+        .difficulty-bar span {
+            width: 14px;
+            height: 5px;
+            border-radius: 3px;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .difficulty-card[data-level="1"] { border-color: #22c55e; }
+        .difficulty-card[data-level="1"]:hover { box-shadow: 0 6px 18px rgba(34,197,94,0.2); }
+        .difficulty-card[data-level="1"] .difficulty-bar span:nth-child(-n+1) { background: #22c55e; }
+
+        .difficulty-card[data-level="2"] { border-color: #84cc16; }
+        .difficulty-card[data-level="2"]:hover { box-shadow: 0 6px 18px rgba(132,204,22,0.2); }
+        .difficulty-card[data-level="2"] .difficulty-bar span:nth-child(-n+2) { background: #84cc16; }
+
+        .difficulty-card[data-level="3"] { border-color: #eab308; }
+        .difficulty-card[data-level="3"]:hover { box-shadow: 0 6px 18px rgba(234,179,8,0.2); }
+        .difficulty-card[data-level="3"] .difficulty-bar span:nth-child(-n+3) { background: #eab308; }
+
+        .difficulty-card[data-level="4"] { border-color: #f97316; }
+        .difficulty-card[data-level="4"]:hover { box-shadow: 0 6px 18px rgba(249,115,22,0.2); }
+        .difficulty-card[data-level="4"] .difficulty-bar span:nth-child(-n+4) { background: #f97316; }
+
+        .difficulty-card[data-level="5"] { border-color: #ef4444; }
+        .difficulty-card[data-level="5"]:hover { box-shadow: 0 6px 18px rgba(239,68,68,0.2); }
+        .difficulty-card[data-level="5"] .difficulty-bar span { background: #ef4444; }
+
+        .back-link-row {
+            margin-bottom: 14px;
+        }
+
+        .btn-text-link {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 6px 0;
+        }
+
+        .btn-text-link:hover {
+            color: #fff;
+        }
+
+        /* Overlay & Modallar */
+        .matchmaking-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(5,8,20,0.95);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .matchmaking-overlay h2 {
+            font-size: clamp(16px, 4.5vw, 24px);
+            max-width: 90vw;
+            line-height: 1.5;
+        }
+
+        .spinner {
+            width: 45px;
+            height: 45px;
+            border: 4px solid rgba(255,255,255,0.08);
+            border-top-color: var(--color-sky);
+            border-radius: 50%;
+            animation: spin 0.9s infinite linear;
+            margin-bottom: 18px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .modal-outcome {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: #0f172a;
+            border: 3px solid var(--color-land);
+            border-radius: 14px;
+            padding: clamp(18px, 5vw, 30px);
+            text-align: center;
+            z-index: 2000;
+            display: none;
+            width: 90%;
+            max-width: 450px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 0 40px rgba(0,0,0,0.8);
+        }
+
+        .modal-outcome h2 {
+            font-size: clamp(20px, 6vw, 28px);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+
+        /* RESPONSIVE ADAPTATION (MOBİL DÜZELTMELERİ) */
+        @media (max-width: 1024px) {
+            .tutorial-section { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            /* Kart iç metinlerini ölçekle uyumlu küçültüyoruz (kart boyutu --card-w/h ile akışkan) */
+            .card-avatar-placeholder { font-size: clamp(16px, 6vw, 28px); }
+            .card-name { font-size: clamp(8px, 2.6vw, 11px); }
+            .card-badge { font-size: clamp(6.5px, 2vw, 8px); padding: 1px 4px; }
+            .card-counters-box { font-size: clamp(6px, 1.8vw, 7.5px); }
+            .card-type { font-size: clamp(6.5px, 2vw, 8px); }
+        }
+
+        @media (max-width: 480px) {
+            /* Ekstra küçük ekranlar için kart içeriğini sadeleştiriyoruz, boyut clamp() ile zaten küçülüyor */
+            .card-badge, .card-type, .card-counters-box { display: none !important; }
+            .card-image-area { height: 60%; margin-top: 5px; }
+            .card-avatar-placeholder { font-size: clamp(14px, 7vw, 20px); }
+            .card-name { font-size: clamp(7px, 3vw, 8px); }
+            .card-details { padding: 2px; }
+            .slot-indicator { font-size: 9px; }
+            .screen { padding: 10px; }
+            .panel-title { font-size: 14px; }
+            header { padding: 10px; justify-content: center; }
+        }
+
+        @media (max-width: 360px) {
+            /* Çok dar telefonlarda kart sayısı fazlaysa satıra sığdırmak için ekstra küçültme */
+            :root {
+                --card-w: clamp(58px, 21vw, 78px);
+                --card-h: clamp(88px, 31.5vw, 120px);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <header>
+        <div class="logo-container">
+            <h1>ANIMAL CLASH</h1>
+        </div>
+        <div class="player-profile-bar">
+            <div class="profile-stat">Hoş geldin, <span id="player-name">Kaşif</span></div>
+        </div>
+    </header>
+
+    <nav>
+        <button class="nav-link active" onclick="switchView('dashboard')">Savaş Merkezi</button>
+        <button class="nav-link" onclick="switchView('collection')">Koleksiyon</button>
+        <button class="nav-link" onclick="switchView('tutorial')">Nasıl Oynanır?</button>
+    </nav>
+
+    <div id="view-dashboard" class="screen active">
+        <div class="modes-panel" style="max-width: 900px; margin: 0 auto;">
+            <h2 class="panel-title">Eşleştirme Modu Seçin</h2>
+
+            <div class="mode-row single">
+                <div class="mode-card" onclick="switchView('difficulty')">
+                    <div class="mode-info">
+                        <h3>Bota Karşı Oyna</h3>
+                        <p>Zorluk seviyesini seçin ve yapay zekaya karşı taktik dizilimlerinizi test edin.</p>
+                    </div>
+                    <button class="play-btn">Zorluk Seç</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-difficulty" class="screen">
+        <div class="back-link-row">
+            <button class="btn-text-link" onclick="switchView('dashboard')">&larr; Savaş Merkezine Dön</button>
+        </div>
+        <h2 class="panel-title">Zorluk Seviyesi Seçin</h2>
+        <p style="color: var(--text-muted); margin-bottom: 10px; font-size: 13px;">Yapay zekanın gücünü belirleyin. Seçim yapar yapmaz maç anında başlayacaktır.</p>
+
+        <div class="difficulty-grid">
+            <div class="difficulty-card" data-level="1" onclick="startBotMatch('very_easy')">
+                <div class="difficulty-icon">🐣</div>
+                <div class="difficulty-name">Çok Kolay</div>
+                <div class="difficulty-bar"><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="difficulty-desc">Bot kartlarını rastgele dizer. Oyunu yeni öğrenenler için idealdir.</div>
+            </div>
+            <div class="difficulty-card" data-level="2" onclick="startBotMatch('easy')">
+                <div class="difficulty-icon">🙂</div>
+                <div class="difficulty-name">Kolay</div>
+                <div class="difficulty-bar"><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="difficulty-desc">Bot çoğunlukla rastgele oynar, nadiren iyi karşı hamleler yapar.</div>
+            </div>
+            <div class="difficulty-card" data-level="3" onclick="startBotMatch('medium')">
+                <div class="difficulty-icon">⚔️</div>
+                <div class="difficulty-name">Orta</div>
+                <div class="difficulty-bar"><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="difficulty-desc">Bot elindeki kartları makul biçimde değerlendirip dengeli oynar.</div>
+            </div>
+            <div class="difficulty-card" data-level="4" onclick="startBotMatch('hard')">
+                <div class="difficulty-icon">🔥</div>
+                <div class="difficulty-name">Zor</div>
+                <div class="difficulty-bar"><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="difficulty-desc">Bot genellikle güçlü karşı kartlar seçerek sizi zorlar.</div>
+            </div>
+            <div class="difficulty-card" data-level="5" onclick="startBotMatch('very_hard')">
+                <div class="difficulty-icon">💀</div>
+                <div class="difficulty-name">Çok Zor</div>
+                <div class="difficulty-bar"><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="difficulty-desc">Bot her raunt için mümkün olan en iyi karşı kartı seçmeye çalışır.</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-collection" class="screen">
+        <h2 class="panel-title">Kapsamlı Kart Albümü</h2>
+        <p style="color: var(--text-muted); margin-bottom: 15px; font-size: 13px;">Oyundaki tüm 22 kartın kategorilerini, üstünlüklerini ve temel tasarım metadatalarını inceleyin.</p>
+        <div id="master-collection-grid" class="collection-grid"></div>
+    </div>
+
+    <div id="view-tutorial" class="screen">
+        <h2 class="panel-title">Eğitim ve Oyun Kuralları Kılavuzu</h2>
+        <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 13px;">Animal Clash evrenine hoş geldiniz! Savaş meydanına çıkmadan önce mekanikleri öğrenin.</p>
+        
+        <div class="tutorial-section">
+            <div class="tutorial-card">
+                <h3>1. Temel Oyun Akışı</h3>
+                <p>Maç başladığında elinize 5 kart gelir. Her rauntta elinizden bir kart seçip savaş alanına <strong>sürükleyerek</strong> (ya da kartı tutup bırakarak) oynarsınız.</p>
+                <p>Siz kartınızı oynadığınızda rakip de kendi kartını otomatik seçer ve iki kart karşılaştırılır. Maç <strong>3 raunt üzerinden</strong> oynanır; <strong>ilk 2 raundu kazanan taraf maçı anında kazanır</strong> (3. raunda gerek kalmadan).</p>
+            </div>
+
+            <div class="tutorial-card">
+                <h3>2. Kart İnceleme: Dokunup Çevirme</h3>
+                <p>Elinizdeki herhangi bir karta <strong>tek dokunduğunuzda</strong> kart hafifçe büyüyüp döner ve arka yüzünde şu bilgileri gösterir:</p>
+                <ul>
+                    <li>Hayvanın <strong>kategorisi</strong> (Kara, Gökyüzü, Su veya Egzotik)</li>
+                    <li><strong style="color:#34d399;">▲ Güçlü olduğu</strong> hayvan kategorilerinin listesi</li>
+                    <li><strong style="color:#f87171;">▼ Zayıf olduğu</strong> hayvan kategorilerinin listesi</li>
+                </ul>
+                <p>Bu sayede hiçbir şeyi ezberlemenize gerek kalmaz — oynamadan önce kartınızı kontrol edebilirsiniz. Tekrar dokunmak kartı eski haline çevirir.</p>
+            </div>
+
+            <div class="tutorial-card">
+                <h3>3. Kart Kategorileri ve Üstünlük Sistemi</h3>
+                <p>Kartlar 4 temel sınıfa ayrılır: <strong>Kara, Gökyüzü, Su ve Egzotik</strong>. Her kartın yenebileceği (Counter) 5 adet hedef hayvan bulunur:</p>
+                <ul>
+                    <li>Eğer kartınız rakibin kartını counter listesinde barındırıyorsa raundu kazanır ve <strong>+1 puan</strong> alırsınız.</li>
+                    <li>Kaybettiğiniz rauntlarda <strong>hiç puan kaybetmezsiniz</strong> — sistemde negatif puan yoktur.</li>
+                    <li>Karşılıklı olarak birbirini liste dışı bırakan kartlar berabere biter, kimse puan almaz.</li>
+                </ul>
+            </div>
+
+            <div class="tutorial-card">
+                <h3>4. Kaos Jokeri: Garanti Galibiyet</h3>
+                <p><strong>Kaos Joker (Turuncu Çerçeve):</strong> Hiçbir hayvana karşı zayıf değildir. Karşılaştığı <strong>HER kartı otomatik olarak yener</strong> — kategori veya counter listesi fark etmez. Tek istisna: rakip de aynı raundda Joker oynarsa raunt berabere biter.</p>
+            </div>
+
+            <div class="tutorial-card full-width">
+                <h3>5. Görsel Örneklerle Güçlü/Zayıf İlişkileri</h3>
+                <p>Üstünlük sistemini kartlar üzerinde canlı örneklerle görelim. Aşağıdaki her satır, gerçek bir çarpışmanın sonucunu gösterir:</p>
+                <div class="matchup-examples" id="matchup-examples-container"></div>
+            </div>
+
+            <div class="tutorial-card full-width">
+                <h3>6. Tüm Kartların Üstünlük Listesi</h3>
+                <p>Belirli bir hayvanın hangi kartlara karşı güçlü olduğunu görmek için aşağıdan seçim yapın:</p>
+                <div class="full-counter-list">
+                    <select class="counter-explorer-select" id="counter-explorer-select" onchange="renderCounterExplorerResult()"></select>
+                    <div class="matchup-examples" id="counter-explorer-result"></div>
+                </div>
+            </div>
+
+            <div class="tutorial-card full-width">
+                <h3>7. Yeni Başlayanlar İçin İpuçları</h3>
+                <ul>
+                    <li>Oynamadan önce kartınıza dokunup arka yüzündeki güçlü/zayıf listesine bakmaktan çekinmeyin — ezber gerekmez.</li>
+                    <li>Rakibin sıradaki kartı siz oynayana kadar gizlidir, bu yüzden ilk raundda riskli kartınızı saklayıp rakibi okumaya çalışabilirsiniz.</li>
+                    <li>Kaos Joker'i elinizde tutup kritik bir raundda (örneğin 1-1 olduğunuz 3. raunt) oynamak garanti galibiyet sağlar.</li>
+                    <li>Maç sadece 2 raunt kazanmayı gerektirir — ilk raundu kaybetseniz bile sonraki iki raundu kazanarak maçı çevirebilirsiniz.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-arena" class="screen">
+        <div class="arena-container">
+            <div class="match-score-bar">
+                <div class="match-score-side">
+                    <span class="match-score-label">SİZ</span>
+                    <div class="match-score-pips" id="player-match-pips">
+                        <span class="pip"></span><span class="pip"></span>
+                    </div>
+                </div>
+                <div class="match-score-center">
+                    <span id="round-counter-label">Raunt 1</span>
+                    <span class="match-format-tag">İLK 2 GALİBİYET KAZANIR</span>
+                </div>
+                <div class="match-score-side">
+                    <div class="match-score-pips" id="opponent-match-pips">
+                        <span class="pip"></span><span class="pip"></span>
+                    </div>
+                    <span class="match-score-label" id="opponent-name-label">RAKİP</span>
+                </div>
+            </div>
+
+            <div class="battle-track">
+                <div class="zone-caption">Rakip Kartı</div>
+                <div id="opponent-lineup-zone" class="battle-lineup-zone single-slot"></div>
+            </div>
+
+            <div class="battle-track" style="background: radial-gradient(circle, #0f172a 0%, #030712 100%); min-height: clamp(150px, 24vw, 220px);">
+                <div class="versus-divider" id="battle-status-announcer">Kartını seç ve aşağıdaki alana sürükle</div>
+
+                <div id="battle-drop-zone" class="battle-drop-zone">
+                    <div class="drop-zone-hint">
+                        <span class="drop-zone-hint-icon">⬇</span>
+                        Kartı buraya sürükle veya dokun
+                    </div>
+                </div>
+            </div>
+
+            <div class="battle-track">
+                <div id="player-hand-zone" class="battle-lineup-zone"></div>
+                <div class="hand-caption">ELİNİZ — Bir kartı tutup yukarıdaki alana sürükleyin, ya da kartlara dokunup arka yüzünü inceleyin</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="matchmaking-screen" class="matchmaking-overlay">
+    <div class="spinner"></div>
+    <h2 id="matchmaking-status">Sunucu küme düğümleri aranıyor...</h2>
+    <p style="color: var(--text-muted); margin-top: 8px; font-size: 13px;" id="matchmaking-mode-lbl">Mod: Eşleştirme</p>
+</div>
+
+<div id="outcome-modal" class="modal-outcome">
+    <h2 id="outcome-title">Zafer!</h2>
+    <p id="outcome-desc" style="margin-bottom: 20px; color: #94a3b8; font-size: 14px; line-height: 1.5;"></p>
+    <button class="btn-premium" onclick="returnHubFromArena()">Merkeze Dön</button>
+</div>
+
+<script>
+    // HTML5 Web Audio API Ses Motoru
+    const AudioEngine = {
+        ctx: null,
+        init() {
+            if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        },
+        play(type) {
+            this.init();
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            if (type === 'click') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+                gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.08);
+                osc.start(); osc.stop(this.ctx.currentTime + 0.08);
+            } else if (type === 'clash') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(170, this.ctx.currentTime);
+                gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.35);
+                osc.start(); osc.stop(this.ctx.currentTime + 0.35);
+            } else if (type === 'victory') {
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(440, this.ctx.currentTime);
+                osc.frequency.setValueAtTime(660, this.ctx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.45);
+                osc.start(); osc.stop(this.ctx.currentTime + 0.45);
+            }
+        }
+    };
+
+    // Tamamen Türkçeleştirilmiş 20 Normal Hayvan ve 1 Özel Joker Kartı Veritabanı
+    const MASTER_CARD_DATABASE = [
+        // KARA (Altın Çerçeve)
+        { id: "land_lion", name: "Aslan", category: "Kara", cssClass: "kara", icon: "🦁", counters: ["Baykuş", "Şahin", "Timsah", "Yılan", "Gergedan"] },
+        { id: "land_bear", name: "Ayı", category: "Kara", cssClass: "kara", icon: "🐻", counters: ["Kurt", "Domuz", "Kartal", "Yunus", "Fil"] },
+        { id: "land_wolf", name: "Kurt", category: "Kara", cssClass: "kara", icon: "🐺", counters: ["Domuz", "Tilki", "Yarasa", "Yengeç", "Leopar"] },
+        { id: "land_boar", name: "Domuz", category: "Kara", cssClass: "kara", icon: "🐗", counters: ["Tilki", "Baykuş", "Ahtapot", "Karınca", "Aslan"] },
+        { id: "land_fox", name: "Tilki", category: "Kara", cssClass: "kara", icon: "🦊", counters: ["Ayı", "Papağan", "Yarasa", "Yengeç", "Yılan"] },
+
+        // GÖKYÜZÜ (Mavi Çerçeve)
+        { id: "sky_eagle", name: "Kartal", category: "Gökyüzü", cssClass: "gokyuzu", icon: "🦅", counters: ["Köpekbalığı", "Ahtapot", "Yengeç", "Yılan", "Karınca"] },
+        { id: "sky_owl", name: "Baykuş", category: "Gökyüzü", cssClass: "gokyuzu", icon: "🦉", counters: ["Şahin", "Papağan", "Yarasa", "Yunus", "Leopar"] },
+        { id: "sky_hawk", name: "Şahin", category: "Gökyüzü", cssClass: "gokyuzu", icon: "🪶", counters: ["Papağan", "Yarasa", "Timsah", "Yengeç", "Gergedan"] },
+        { id: "sky_parrot", name: "Papağan", category: "Gökyüzü", cssClass: "gokyuzu", icon: "🦜", counters: ["Yarasa", "Aslan", "Yunus", "Karınca", "Fil"] },
+        { id: "sky_bat", name: "Yarasa", category: "Gökyüzü", cssClass: "gokyuzu", icon: "🦇", counters: ["Kartal", "Köpekbalığı", "Timsah", "Fil", "Gergedan"] },
+
+        // SU (Turkuaz Çerçeve)
+        { id: "water_shark", name: "Köpekbalığı", category: "Su", cssClass: "su", icon: "🦈", counters: ["Timsah", "Ahtapot", "Yunus", "Ayı", "Domuz"] },
+        { id: "water_crocodile", name: "Timsah", category: "Su", cssClass: "su", icon: "🐊", counters: ["Ahtapot", "Yunus", "Yengeç", "Kurt", "Tilki"] },
+        { id: "water_octopus", name: "Ahtapot", category: "Su", cssClass: "su", icon: "🐙", counters: ["Yunus", "Yengeç", "Aslan", "Kartal", "Karınca"] },
+        { id: "water_dolphin", name: "Yunus", category: "Su", cssClass: "su", icon: "🐬", counters: ["Yengeç", "Tilki", "Şahin", "Leopar", "Yılan"] },
+        { id: "water_crab", name: "Yengeç", category: "Su", cssClass: "su", icon: "🦀", counters: ["Köpekbalığı", "Baykuş", "Papağan", "Fil", "Gergedan"] },
+
+        // EGZOTİK (Mor Çerçeve)
+        { id: "exotic_elephant", name: "Fil", category: "Egzotik", cssClass: "egzotik", icon: "🐘", counters: ["Yılan", "Leopar", "Gergedan", "Aslan", "Şahin"] },
+        { id: "exotic_snake", name: "Yılan", category: "Egzotik", cssClass: "egzotik", icon: "🐍", counters: ["Leopar", "Gergedan", "Karınca", "Ayı", "Baykuş"] },
+        { id: "exotic_leopard", name: "Leopar", category: "Egzotik", cssClass: "egzotik", icon: "🐆", counters: ["Gergedan", "Karınca", "Domuz", "Kartal", "Köpekbalığı"] },
+        { id: "exotic_rhinoceros", name: "Gergedan", category: "Egzotik", cssClass: "egzotik", icon: "🦏", counters: ["Karınca", "Tilki", "Papağan", "Köpekbalığı", "Ahtapot"] },
+        { id: "exotic_ant", name: "Karınca", category: "Egzotik", cssClass: "egzotik", icon: "🐜", counters: ["Fil", "Ayı", "Kurt", "Şahin", "Timsah"] },
+
+        // ÖZEL JOKER
+        { id: "joker_chaos", name: "Kaos Joker", category: "Özel", cssClass: "joker", icon: "🃏", counters: [], specialText: "Hiçbir kategoriye karşı zayıf değildir. Karşılaştığı HER kartı otomatik olarak yener." }
+    ];
+
+    // Oyuncu Profil Durum Yönetimi
+    let ProfileState = {
+        name: "Kaşif"
+    };
+
+    // Bot Zorluk Tanımları
+    const BOT_DIFFICULTY_CONFIG = {
+        very_easy: { label: "Çok Kolay", smartChance: 0.0 },
+        easy:      { label: "Kolay", smartChance: 0.25 },
+        medium:    { label: "Orta", smartChance: 0.55 },
+        hard:      { label: "Zor", smartChance: 0.8 },
+        very_hard: { label: "Çok Zor", smartChance: 1.0 }
+    };
+
+    // Canlı Savaş Durum Matrisi (Best of 3 — round bazlı, sürükle-bırak)
+    let CurrentBattleState = {
+        activeMode: "",
+        botDifficulty: null,
+        playerHand: [],
+        opponentDeck: [],
+        currentRoundIndex: 0,
+        playerRoundsWon: 0,
+        opponentRoundsWon: 0,
+        roundInProgress: false,
+        matchOver: false
+    };
+
+    window.onload = function() {
+        populateCollectionAlbum();
+        populateTutorialMatchupExamples();
+        populateCounterExplorer();
+    };
+
+    function switchView(viewName) {
+        AudioEngine.play('click');
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+        
+        const targetView = document.getElementById(`view-${viewName}`);
+        if(targetView) targetView.classList.add('active');
+        
+        const navBtn = Array.from(document.querySelectorAll('.nav-link')).find(btn => 
+            btn.getAttribute('onclick').includes(viewName)
+        );
+        if (navBtn) navBtn.classList.add('active');
+    }
+
+    // Bir hayvan adı listesini, tekrarsız ve sıralı kategori adları listesine çevirir
+    // (örn. ["Şahin", "Yengeç"] -> ["Gökyüzü", "Su"])
+    function namesToCategories(names) {
+        const categories = [];
+        names.forEach(name => {
+            const card = MASTER_CARD_DATABASE.find(c => c.name === name);
+            if (card && !categories.includes(card.category)) {
+                categories.push(card.category);
+            }
+        });
+        return categories;
+    }
+
+    // Bir kartın hangi kartlara karşı ZAYIF olduğunu bulur (kimin counter listesinde bu kart varsa)
+    function findWeaknessesFor(card) {
+        if (card.category === "Özel") return []; // Joker'in zayıf olduğu kart yoktur
+        return MASTER_CARD_DATABASE
+            .filter(c => c.category !== "Özel" && c.counters.includes(card.name))
+            .map(c => c.name);
+    }
+
+    // Dinamik Premium EA FC Stil FUT Kart Üreteci Fabrikası
+    // enableFlip: true ise karta dokunulduğunda arka yüz (güçlü/zayıf bilgisi) açılır
+    // enableDrag: true ise kart elden savaş alanına sürüklenebilir hale gelir
+    function buildCardElement(card, isOpponentSide = false, index = 0, isHidden = false, enableFlip = false, enableDrag = false) {
+        const container = document.createElement('div');
+        container.className = 'fut-card-container';
+        if (isOpponentSide) container.id = `opponent-card-container-${index}`;
+        if (enableDrag) container.classList.add('in-hand');
+        
+        const cardInner = document.createElement('div');
+        cardInner.className = isHidden ? 'fut-card joker' : `fut-card ${card.cssClass}`;
+        // GÜVENLİK: Kart gizliyken gerçek kart kimliği DOM'a YAZILMAZ.
+        // Böylece tarayıcı geliştirici araçlarından veya hover/inceleme yoluyla
+        // rakibin dizilimi açığa çıkarılamaz.
+        if (!isHidden) {
+            cardInner.setAttribute('data-card-id', card.id);
+        }
+
+        if (isHidden) {
+            // Gizli Kart: Sadece kapalı arka yüz render edilir, ön yüze HİÇBİR
+            // gerçek veri (isim, ikon, counter listesi) yazılmaz.
+            const hiddenFace = document.createElement('div');
+            hiddenFace.className = 'fut-card-front';
+            hiddenFace.style.display = 'flex';
+            hiddenFace.style.justifyContent = 'center';
+            hiddenFace.style.alignItems = 'center';
+            hiddenFace.style.fontSize = '36px';
+            hiddenFace.style.color = 'rgba(255,255,255,0.15)';
+            hiddenFace.style.textShadow = '0 0 10px rgba(255,255,255,0.1)';
+            hiddenFace.textContent = '★';
+
+            cardInner.appendChild(hiddenFace);
+            container.appendChild(cardInner);
+            return container;
+        }
+        
+        // Ön Yüz Teması
+        const front = document.createElement('div');
+        front.className = 'fut-card-front';
+        
+        const badge = document.createElement('div');
+        badge.className = 'card-badge';
+        badge.textContent = card.category;
+        
+        const imgArea = document.createElement('div');
+        imgArea.className = 'card-image-area';
+        const avatar = document.createElement('div');
+        avatar.className = 'card-avatar-placeholder';
+        avatar.textContent = card.icon;
+        imgArea.appendChild(avatar);
+        
+        const details = document.createElement('div');
+        details.className = 'card-details';
+        const name = document.createElement('div');
+        name.className = 'card-name';
+        name.textContent = card.name;
+        
+        const typeLbl = document.createElement('div');
+        typeLbl.className = 'card-type';
+        typeLbl.textContent = card.category === "Özel" ? "Efsanevi" : "Seçkin Sınıf";
+        
+        const countersBox = document.createElement('div');
+        countersBox.className = 'card-counters-box';
+        
+        if (card.specialText) {
+            countersBox.textContent = card.specialText;
+            countersBox.style.color = '#f43f5e';
+        } else {
+            countersBox.textContent = `Yener: ${card.counters.slice(0, 2).join(', ')}...`;
+        }
+        
+        details.appendChild(name);
+        details.appendChild(typeLbl);
+        details.appendChild(countersBox);
+        
+        front.appendChild(badge);
+        front.appendChild(imgArea);
+        front.appendChild(details);
+        
+        cardInner.appendChild(front);
+
+        // Arka Yüz: Kategori + Güçlü Olduğu Kategoriler + Zayıf Olduğu Kategoriler
+        // (Bilgi netliği için her zaman üretilir; sadece enableFlip ile tıklanabilir hale gelir)
+        const back = document.createElement('div');
+        back.className = 'fut-card-back';
+
+        const backCategory = document.createElement('div');
+        backCategory.className = 'card-back-category';
+        backCategory.textContent = `${card.icon} ${card.name} — ${card.category}`;
+        back.appendChild(backCategory);
+
+        if (card.category === "Özel") {
+            const jokerNote = document.createElement('div');
+            jokerNote.className = 'card-back-joker-note';
+            jokerNote.textContent = card.specialText || 'Karşılaştığı her kartı otomatik yener.';
+            back.appendChild(jokerNote);
+        } else {
+            const strongSection = document.createElement('div');
+            strongSection.className = 'card-back-section';
+            const strongTitle = document.createElement('div');
+            strongTitle.className = 'card-back-section-title strong';
+            strongTitle.textContent = '▲ Güçlü Olduğu Kategoriler';
+            const strongList = document.createElement('div');
+            strongList.className = 'card-back-list';
+            const strongCategories = namesToCategories(card.counters);
+            strongList.textContent = strongCategories.length ? strongCategories.join(', ') : '—';
+            strongSection.appendChild(strongTitle);
+            strongSection.appendChild(strongList);
+
+            const weaknesses = findWeaknessesFor(card);
+            const weakSection = document.createElement('div');
+            weakSection.className = 'card-back-section';
+            const weakTitle = document.createElement('div');
+            weakTitle.className = 'card-back-section-title weak';
+            weakTitle.textContent = '▼ Zayıf Olduğu Kategoriler';
+            const weakList = document.createElement('div');
+            const weakCategories = namesToCategories(weaknesses);
+            weakList.className = weakCategories.length ? 'card-back-list' : 'card-back-list empty';
+            weakList.textContent = weakCategories.length ? weakCategories.join(', ') : 'Bilinen zayıflığı yok';
+            weakSection.appendChild(weakTitle);
+            weakSection.appendChild(weakList);
+
+            back.appendChild(strongSection);
+            back.appendChild(weakSection);
+        }
+
+        cardInner.appendChild(back);
+        container.appendChild(cardInner);
+
+        if (enableFlip) {
+            const hint = document.createElement('div');
+            hint.className = 'card-flip-hint';
+            hint.textContent = '↻';
+            container.appendChild(hint);
+        }
+        
+        return container;
+    }
+
+    // Karta dokunma/tıklama: kart sürüklenmediyse ön/arka yüzü çevirir
+    function attachCardFlipBehavior(container, cardInner) {
+        let pointerMoved = false;
+        let startX = 0, startY = 0;
+
+        container.addEventListener('pointerdown', (e) => {
+            pointerMoved = false;
+            startX = e.clientX;
+            startY = e.clientY;
+        });
+
+        container.addEventListener('pointermove', (e) => {
+            if (Math.abs(e.clientX - startX) > 6 || Math.abs(e.clientY - startY) > 6) {
+                pointerMoved = true;
+            }
+        });
+
+        container.addEventListener('pointerup', (e) => {
+            // Sürükleme gerçekleştiyse (drag sistemi tarafından işaretlenir) flip tetiklenmesin
+            if (pointerMoved || container.dataset.wasDragged === 'true') {
+                container.dataset.wasDragged = '';
+                return;
+            }
+            AudioEngine.play('click');
+            cardInner.classList.toggle('is-flipped');
+        });
+    }
+
+    function populateCollectionAlbum() {
+        const grid = document.getElementById('master-collection-grid');
+        grid.innerHTML = '';
+        MASTER_CARD_DATABASE.forEach(card => {
+            const el = buildCardElement(card, false, 0, false, true);
+            attachCardFlipBehavior(el, el.querySelector('.fut-card'));
+            grid.appendChild(el);
+        });
+    }
+
+    // Eğitim Sayfası: Görsel Üstünlük Örnekleri Üretimi
+    function findCardByName(name) {
+        return MASTER_CARD_DATABASE.find(c => c.name === name);
+    }
+
+    function buildMatchupRow(attackerName, defenderName) {
+        const attacker = findCardByName(attackerName);
+        const defender = findCardByName(defenderName);
+        if (!attacker || !defender) return null;
+
+        const row = document.createElement('div');
+        row.className = 'matchup-row';
+
+        const attackerMini = buildMiniCard(attacker);
+        const defenderMini = buildMiniCard(defender);
+
+        const arrow = document.createElement('div');
+        arrow.className = 'matchup-arrow';
+        arrow.textContent = '→';
+
+        const badge = document.createElement('div');
+        badge.className = 'matchup-result-badge win';
+        badge.textContent = `${attacker.name} Raundu Kazanır (+1)`;
+
+        row.appendChild(attackerMini);
+        row.appendChild(arrow);
+        row.appendChild(defenderMini);
+        row.appendChild(badge);
+
+        return row;
+    }
+
+    function buildMiniCard(card) {
+        const wrap = document.createElement('div');
+        wrap.className = `matchup-mini-card ${card.cssClass}`;
+
+        const icon = document.createElement('div');
+        icon.className = 'matchup-mini-icon';
+        icon.textContent = card.icon;
+
+        const name = document.createElement('div');
+        name.className = 'matchup-mini-name';
+        name.textContent = card.name;
+
+        wrap.appendChild(icon);
+        wrap.appendChild(name);
+        return wrap;
+    }
+
+    function populateTutorialMatchupExamples() {
+        const container = document.getElementById('matchup-examples-container');
+        if (!container) return;
+        container.innerHTML = '';
+
+        // Her kategoriden öğretici birer örnek seçildi
+        const examplePairs = [
+            ["Aslan", "Şahin"],
+            ["Kartal", "Yengeç"],
+            ["Köpekbalığı", "Timsah"],
+            ["Fil", "Yılan"],
+            ["Kurt", "Domuz"]
+        ];
+
+        examplePairs.forEach(([atk, def]) => {
+            const row = buildMatchupRow(atk, def);
+            if (row) container.appendChild(row);
+        });
+    }
+
+    function populateCounterExplorer() {
+        const select = document.getElementById('counter-explorer-select');
+        if (!select) return;
+        select.innerHTML = '';
+
+        MASTER_CARD_DATABASE.filter(c => c.category !== 'Özel').forEach(card => {
+            const opt = document.createElement('option');
+            opt.value = card.name;
+            opt.textContent = `${card.icon} ${card.name}`;
+            select.appendChild(opt);
+        });
+
+        renderCounterExplorerResult();
+    }
+
+    function renderCounterExplorerResult() {
+        const select = document.getElementById('counter-explorer-select');
+        const resultBox = document.getElementById('counter-explorer-result');
+        if (!select || !resultBox) return;
+
+        const selectedCard = findCardByName(select.value);
+        resultBox.innerHTML = '';
+        if (!selectedCard) return;
+
+        selectedCard.counters.forEach(targetName => {
+            const row = buildMatchupRow(selectedCard.name, targetName);
+            if (row) resultBox.appendChild(row);
+        });
+    }
+
+    // Bot Maçı Başlatma (Zorluk Seçimine Göre)
+    function startBotMatch(difficultyKey) {
+        AudioEngine.play('click');
+        const config = BOT_DIFFICULTY_CONFIG[difficultyKey];
+        if (!config) return;
+
+        CurrentBattleState.activeMode = "Bot Pratiği";
+        CurrentBattleState.botDifficulty = difficultyKey;
+
+        document.getElementById('matchmaking-mode-lbl').textContent = `Zorluk: ${config.label}`;
+        document.getElementById('matchmaking-status').textContent = "Yapay zeka rakip hazırlanıyor...";
+        document.getElementById('matchmaking-screen').style.display = 'flex';
+
+        setTimeout(() => {
+            document.getElementById('matchmaking-screen').style.display = 'none';
+            initializeBattleArenaSession(`YAPAY ZEKA (${config.label.toUpperCase()})`);
+        }, 900);
+    }
+
+    // Savaş Arenası Başlatma Operasyonu
+    function initializeBattleArenaSession(customOpponentName = null) {
+        switchView('arena');
+        document.getElementById('battle-status-announcer').textContent = "Kartını seç ve aşağıdaki alana sürükle";
+
+        CurrentBattleState.playerHand = poolRandomCards(5);
+        CurrentBattleState.opponentDeck = poolRandomCards(5);
+        CurrentBattleState.currentRoundIndex = 0;
+        CurrentBattleState.playerRoundsWon = 0;
+        CurrentBattleState.opponentRoundsWon = 0;
+        CurrentBattleState.roundInProgress = false;
+        CurrentBattleState.matchOver = false;
+
+        document.getElementById('opponent-name-label').textContent = 
+            customOpponentName ? customOpponentName.toUpperCase() : "RAKİP";
+
+        resetDropZone();
+        renderMatchPips();
+        updateRoundCounterLabel();
+        renderPlayerHandDeck();
+        renderOpponentHiddenLineup();
+    }
+
+    function poolRandomCards(count) {
+        let selected = [];
+        let poolCopy = [...MASTER_CARD_DATABASE];
+        for (let i = 0; i < count; i++) {
+            const index = Math.floor(Math.random() * poolCopy.length);
+            selected.push(poolCopy.splice(index, 1)[0]);
+        }
+        return selected;
+    }
+
+    function updateRoundCounterLabel() {
+        const r = CurrentBattleState.currentRoundIndex + 1;
+        document.getElementById('round-counter-label').textContent = `Raunt ${r}`;
+    }
+
+    function renderMatchPips() {
+        const playerPips = document.querySelectorAll('#player-match-pips .pip');
+        const opponentPips = document.querySelectorAll('#opponent-match-pips .pip');
+        playerPips.forEach((pip, i) => pip.classList.toggle('filled', i < CurrentBattleState.playerRoundsWon));
+        opponentPips.forEach((pip, i) => pip.classList.toggle('filled', i < CurrentBattleState.opponentRoundsWon));
+    }
+
+    // Oyuncunun elindeki kartları render eder; her kart hem dokunarak çevrilebilir
+    // (bilgi için) hem de sürüklenip savaş alanına bırakılabilir.
+    function renderPlayerHandDeck() {
+        const handZone = document.getElementById('player-hand-zone');
+        handZone.innerHTML = '';
+        CurrentBattleState.playerHand.forEach((card, index) => {
+            if (!card) return;
+            const el = buildCardElement(card, false, 0, false, true, true);
+            const cardInner = el.querySelector('.fut-card');
+            attachCardFlipBehavior(el, cardInner);
+            attachCardDragBehavior(el, cardInner, index);
+            handZone.appendChild(el);
+        });
+    }
+
+    function renderOpponentHiddenLineup() {
+        const opZone = document.getElementById('opponent-lineup-zone');
+        opZone.innerHTML = '';
+        // Rakibin sırada bekleyen kartı her zaman gizli (★) gösterilir.
+        // GÜVENLİK: isHidden=true; gerçek kart kimliği reveal anına kadar DOM'a yazılmaz.
+        const placeholderCard = CurrentBattleState.opponentDeck[0] || { id: 'placeholder', name: '', counters: [] };
+        const cardEl = buildCardElement(placeholderCard, true, 0, true);
+        opZone.appendChild(cardEl);
+    }
+
+    function resetDropZone() {
+        const zone = document.getElementById('battle-drop-zone');
+        zone.innerHTML = `<div class="drop-zone-hint"><span class="drop-zone-hint-icon">⬇</span>Kartı buraya sürükle veya dokun</div>`;
+        zone.classList.remove('drop-zone-active', 'drop-zone-hover');
+    }
+
+    // SÜRÜKLE-BIRAK SİSTEMİ (Pointer Events ile — masaüstü ve mobil dokunmatik için ortak)
+    function attachCardDragBehavior(container, cardInner, handIndex) {
+        let isDragging = false;
+        let startX = 0, startY = 0;
+
+        container.addEventListener('pointerdown', (e) => {
+            if (CurrentBattleState.roundInProgress || CurrentBattleState.matchOver) return;
+            startX = e.clientX;
+            startY = e.clientY;
+            isDragging = false;
+
+            const onMove = (moveEvent) => {
+                const dx = moveEvent.clientX - startX;
+                const dy = moveEvent.clientY - startY;
+
+                if (!isDragging && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+                    isDragging = true;
+                    container.dataset.wasDragged = 'true';
+                    cardInner.classList.add('is-dragging');
+                    cardInner.classList.remove('is-flipped');
+                    container.style.position = 'relative';
+                    container.style.zIndex = '500';
+                }
+
+                if (isDragging) {
+                    container.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
+
+                    const dropZone = document.getElementById('battle-drop-zone');
+                    const dz = dropZone.getBoundingClientRect();
+                    const cx = moveEvent.clientX;
+                    const cy = moveEvent.clientY;
+                    const isOver = cx >= dz.left && cx <= dz.right && cy >= dz.top && cy <= dz.bottom;
+                    dropZone.classList.toggle('drop-zone-hover', isOver);
+                }
+            };
+
+            const onUp = (upEvent) => {
+                document.removeEventListener('pointermove', onMove);
+                document.removeEventListener('pointerup', onUp);
+
+                if (isDragging) {
+                    cardInner.classList.remove('is-dragging');
+                    container.style.zIndex = '';
+
+                    const dropZone = document.getElementById('battle-drop-zone');
+                    dropZone.classList.remove('drop-zone-hover');
+                    const dz = dropZone.getBoundingClientRect();
+                    const cx = upEvent.clientX;
+                    const cy = upEvent.clientY;
+                    const isOver = cx >= dz.left && cx <= dz.right && cy >= dz.top && cy <= dz.bottom;
+
+                    if (isOver && !CurrentBattleState.roundInProgress && !CurrentBattleState.matchOver) {
+                        container.style.transform = '';
+                        playCardToBattle(handIndex);
+                        return;
+                    }
+
+                    // Bırakma alanı dışındaysa kart elinde kalır, eski konumuna döner
+                    container.style.transition = 'transform 0.25s ease';
+                    container.style.transform = '';
+                    setTimeout(() => { container.style.transition = ''; }, 260);
+                }
+            };
+
+            document.addEventListener('pointermove', onMove);
+            document.addEventListener('pointerup', onUp);
+        });
+    }
+
+    // Dokunma/tıklama ile de kart oynanabilir (sürükleme tercih edilmeyen kullanıcılar için):
+    // kart zaten çevriliyse (arka yüz açıksa) tekrar dokunmak kartı sahaya oynatır.
+    function playCardToBattle(handIndex) {
+        if (CurrentBattleState.roundInProgress || CurrentBattleState.matchOver) return;
+        const card = CurrentBattleState.playerHand[handIndex];
+        if (!card) return;
+
+        CurrentBattleState.roundInProgress = true;
+        AudioEngine.play('click');
+
+        CurrentBattleState.playerHand[handIndex] = null;
+        renderPlayerHandDeck();
+
+        const dropZone = document.getElementById('battle-drop-zone');
+        dropZone.innerHTML = '';
+        dropZone.classList.add('drop-zone-active');
+        const playedCardEl = buildCardElement(card);
+        dropZone.appendChild(playedCardEl);
+
+        document.getElementById('battle-status-announcer').textContent = "Rakip kartını seçiyor...";
+
+        setTimeout(() => {
+            resolveRound(card);
+        }, 900);
+    }
+
+    // Bot Zorluk Mantığı: rakip her raunt başında destesinden zorluk seviyesine
+    // uygun bir kart seçer (akıllı seçim: oyuncunun oynadığı kartı counterlar).
+    function selectOpponentCard(playerCard) {
+        const difficultyKey = CurrentBattleState.botDifficulty;
+        const config = BOT_DIFFICULTY_CONFIG[difficultyKey];
+        const deck = CurrentBattleState.opponentDeck;
+
+        if (!config) {
+            // Bot maçı değilse (arkadaş odası simülasyonu) ilk kartı kullan
+            return deck.shift();
+        }
+
+        const useSmartChoice = Math.random() < config.smartChance;
+        let chosenIndex = 0;
+
+        if (useSmartChoice) {
+            const playerIsJoker = playerCard.category === "Özel";
+            const isMatchPoint = CurrentBattleState.opponentRoundsWon === 1; // Bot 1 raunt önde/eşitse Joker ile maçı bitirebilir
+
+            if (playerIsJoker) {
+                // Oyuncu Joker oynadıysa normal kart işe yaramaz; botun da Joker'i varsa
+                // berabereliği göze alıp oynar, yoksa rastgele bir kart oynar (kayıp kaçınılmaz).
+                let jokerIdx = deck.findIndex(c => c.category === "Özel");
+                chosenIndex = jokerIdx !== -1 ? jokerIdx : Math.floor(Math.random() * deck.length);
+            } else {
+                // Önce normal bir counter kartı dene
+                let bestIndex = deck.findIndex(c => c.category !== "Özel" && c.counters && c.counters.includes(playerCard.name));
+
+                if (bestIndex === -1) {
+                    // Counterlayan normal kart yoksa: Joker varsa ve maç-sayısı kritikse Joker'i kullan
+                    const jokerIdx = deck.findIndex(c => c.category === "Özel");
+                    if (jokerIdx !== -1 && isMatchPoint) {
+                        bestIndex = jokerIdx;
+                    }
+                }
+                if (bestIndex === -1) {
+                    // Hâlâ yoksa, en azından kendisine karşı counterlanmayacak bir kart dene
+                    bestIndex = deck.findIndex(c =>
+                        c.category !== "Özel" && !(playerCard.counters && playerCard.counters.includes(c.name))
+                    );
+                }
+                chosenIndex = bestIndex !== -1 ? bestIndex : 0;
+            }
+        } else {
+            chosenIndex = Math.floor(Math.random() * deck.length);
+        }
+
+        return deck.splice(chosenIndex, 1)[0];
+    }
+
+    // RAUNT SONUÇ MOTORU
+    // Skorlama: round kazanırsan +1 round puanı, kaybedersen 0 (negatif puan yok).
+    // JOKER KURALI: Kaos Joker, eşleştiği HER karta karşı kazanır (adapte olma/kopyalama yok).
+    function resolveRound(playerCard) {
+        const opponentCard = selectOpponentCard(playerCard);
+
+        const opponentZone = document.getElementById('opponent-lineup-zone');
+        opponentZone.innerHTML = '';
+        const oCardElHidden = buildCardElement(opponentCard, true, 0, true);
+        opponentZone.appendChild(oCardElHidden);
+
+        AudioEngine.play('clash');
+
+        setTimeout(() => {
+            // Reveal: rakip kartın gerçek yüzü artık gösterilir.
+            opponentZone.innerHTML = '';
+            const revealedEl = buildCardElement(opponentCard);
+            opponentZone.appendChild(revealedEl);
+
+            const dropZone = document.getElementById('battle-drop-zone');
+            dropZone.classList.add('clash-active-player');
+            opponentZone.classList.add('clash-active-opponent');
+
+            // --- Round Kazananını Belirle ---
+            let playerWinsRound = false;
+            let opponentWinsRound = false;
+
+            const playerIsJoker = playerCard.category === "Özel";
+            const opponentIsJoker = opponentCard.category === "Özel";
+
+            if (playerIsJoker && opponentIsJoker) {
+                // İki taraf da joker oynarsa berabere (her ikisi de garanti kazanma hakkına sahip)
+            } else if (playerIsJoker) {
+                playerWinsRound = true; // Joker HER ZAMAN kazanır
+            } else if (opponentIsJoker) {
+                opponentWinsRound = true; // Joker HER ZAMAN kazanır
+            } else if (playerCard.counters && playerCard.counters.includes(opponentCard.name)) {
+                playerWinsRound = true;
+            } else if (opponentCard.counters && opponentCard.counters.includes(playerCard.name)) {
+                opponentWinsRound = true;
+            }
+            // Hiçbiri diğerini counterlamıyorsa: berabere, kimse puan almaz
+
+            if (playerWinsRound) {
+                CurrentBattleState.playerRoundsWon += 1;
+            } else if (opponentWinsRound) {
+                CurrentBattleState.opponentRoundsWon += 1;
+            }
+
+            renderMatchPips();
+
+            let feedback = "Berabere Raunt! Kimse puan almadı.";
+            if (playerWinsRound) feedback = `${playerCard.name}, ${opponentCard.name} karşısında kazandı! (+1)`;
+            if (opponentWinsRound) feedback = `${opponentCard.name}, ${playerCard.name} karşısında kazandı! (+1 Rakip)`;
+            document.getElementById('battle-status-announcer').textContent = feedback;
+
+            setTimeout(() => {
+                dropZone.classList.remove('clash-active-player');
+                opponentZone.classList.remove('clash-active-opponent');
+
+                // Maç bitti mi? (2 raunt kazanan hemen kazanır)
+                if (CurrentBattleState.playerRoundsWon >= 2 || CurrentBattleState.opponentRoundsWon >= 2) {
+                    CurrentBattleState.matchOver = true;
+                    terminateArenaMatchSession();
+                    return;
+                }
+
+                // Güvenlik: Elde oynanacak kart kalmadıysa (tüm 5 raunt berabere bittiyse)
+                // maçı mevcut skora göre sonlandır, donma yaşanmaz.
+                const cardsLeft = CurrentBattleState.playerHand.some(c => c !== null);
+                if (!cardsLeft) {
+                    CurrentBattleState.matchOver = true;
+                    terminateArenaMatchSession();
+                    return;
+                }
+
+                // Sıradaki raunda geç
+                CurrentBattleState.currentRoundIndex += 1;
+                CurrentBattleState.roundInProgress = false;
+                updateRoundCounterLabel();
+                resetDropZone();
+                renderOpponentHiddenLineup();
+                document.getElementById('battle-status-announcer').textContent = "Kartını seç ve aşağıdaki alana sürükle";
+            }, 1900);
+        }, 700);
+    }
+
+    // Savaş Bitimi Hesaplamaları (Best of 3)
+    function terminateArenaMatchSession() {
+        const pWins = CurrentBattleState.playerRoundsWon;
+        const oWins = CurrentBattleState.opponentRoundsWon;
+
+        let headline = "Maç Bitti";
+        let detail = `Raunt skoru ${pWins} - ${oWins} olarak tamamlandı.`;
+
+        if (pWins > oWins) {
+            headline = "Maç Zaferi!";
+            AudioEngine.play('victory');
+            detail = `2 raunt kazanarak maçı aldınız! Final skor: ${pWins} - ${oWins}.`;
+        } else if (oWins > pWins) {
+            headline = "Maç Kaybedildi";
+            detail = `Rakip 2 raunda ulaşarak maçı kazandı. Final skor: ${pWins} - ${oWins}.`;
+        }
+
+        document.getElementById('outcome-title').textContent = headline;
+        document.getElementById('outcome-desc').textContent = detail;
+        document.getElementById('outcome-modal').style.display = 'block';
+    }
+
+    function returnHubFromArena() {
+        AudioEngine.play('click');
+        document.getElementById('outcome-modal').style.display = 'none';
+        switchView('dashboard');
+    }
+</script>
+</body>
+</html>
